@@ -1,5 +1,4 @@
 import { neon } from '@neondatabase/serverless'
-import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import { randomBytes } from 'node:crypto'
 
@@ -11,6 +10,7 @@ const MAX_AGE = 60 * 60 * 24 * 7
 let ready = false
 async function init() {
   if (ready) return
+  await sql`CREATE EXTENSION IF NOT EXISTS pgcrypto`
   await sql`CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY, code TEXT UNIQUE NOT NULL, nom TEXT NOT NULL,
     groupe TEXT DEFAULT '', password TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'stagiaire',
@@ -27,7 +27,7 @@ async function init() {
   const admins = await sql`SELECT 1 FROM users WHERE role='admin'`
   if (!admins.length && process.env.ADMIN_INITIAL_PASSWORD) {
     await sql`INSERT INTO users (code,nom,password,role,must_change_password)
-      VALUES ('admin','Administration',${await bcrypt.hash(process.env.ADMIN_INITIAL_PASSWORD, 12)},'admin',TRUE)`
+      VALUES ('admin','Administration',crypt(${process.env.ADMIN_INITIAL_PASSWORD}, gen_salt('bf', 12)),'admin',TRUE)`
   }
   ready = true
 }
@@ -35,7 +35,7 @@ async function init() {
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', ...headers } })
 const cookie = (v, age) =>
-  `token=${v}; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=${age}`
+  `token=${v}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${age}`
 
 async function getUser(req) {
   const m = (req.headers.get('cookie') || '').match(/(?:^|;\s*)token=([^;]+)/)
@@ -78,14 +78,18 @@ export default async (req) => {
     const body = method === 'GET' || method === 'DELETE' ? {} : await req.json().catch(() => ({}))
 
     if (path === 'login' && method === 'POST') {
-      const [row] = await sql`SELECT * FROM users WHERE code=${String(body.code || '').trim()}`
-      if (!row || !(await bcrypt.compare(String(body.password || ''), row.password)))
+      const [row] = await sql`SELECT *, password = crypt(${String(body.password || '')}, password) AS password_valid
+        FROM users WHERE code=${String(body.code || '').trim()}`
+      if (!row || !row.password_valid)
         return reply({ error: 'Code ou mot de passe incorrect.' }, 401)
       let mustChangePassword = Boolean(row.must_change_password)
       if (!mustChangePassword) {
         const legacyPassword = row.role === 'admin' && row.code === 'admin' ? 'admin123' :
           row.role === 'stagiaire' ? row.code : null
-        if (legacyPassword && await bcrypt.compare(legacyPassword, row.password)) {
+        const [legacy] = legacyPassword
+          ? await sql`SELECT password = crypt(${legacyPassword}, password) AS valid FROM users WHERE id=${row.id}`
+          : [null]
+        if (legacyPassword && legacy?.valid) {
           mustChangePassword = true
           await sql`UPDATE users SET must_change_password=TRUE WHERE id=${row.id}`
         }
@@ -102,10 +106,11 @@ export default async (req) => {
       return reply({ error: 'Changez votre mot de passe temporaire pour continuer.' }, 403)
 
     if (path === 'password' && method === 'POST') {
-      const [row] = await sql`SELECT password FROM users WHERE id=${user.id}`
-      if (!row || !(await bcrypt.compare(String(body.old || ''), row.password))) return reply({ error: 'Ancien mot de passe incorrect.' }, 400)
+      const [row] = await sql`SELECT password = crypt(${String(body.old || '')}, password) AS valid FROM users WHERE id=${user.id}`
+      if (!row || !row.valid) return reply({ error: 'Ancien mot de passe incorrect.' }, 400)
       if (String(body.new || '').length < 10) return reply({ error: '10 caractères minimum.' }, 400)
-      await sql`UPDATE users SET password=${await bcrypt.hash(body.new, 12)}, must_change_password=FALSE WHERE id=${user.id}`
+      if (new TextEncoder().encode(String(body.new)).length > 72) return reply({ error: '72 octets maximum.' }, 400)
+      await sql`UPDATE users SET password=crypt(${String(body.new)}, gen_salt('bf', 12)), must_change_password=FALSE WHERE id=${user.id}`
       const updated = { id: user.id, nom: user.nom, role: user.role, mustChangePassword: false }
       return reply({ message: 'Mot de passe modifié.' }, 200, { 'Set-Cookie': cookie(jwt.sign(updated, SECRET, { expiresIn: MAX_AGE }), MAX_AGE) })
     }
@@ -134,7 +139,7 @@ export default async (req) => {
         if (!code || !nom) return reply({ error: 'Code et nom obligatoires.' }, 400)
         const temporary = randomBytes(9).toString('base64url')
         await sql`INSERT INTO users (code,nom,groupe,password,role,must_change_password)
-          VALUES (${code},${nom},${String(body.groupe || '').trim()},${await bcrypt.hash(temporary, 12)},'stagiaire',TRUE)`
+          VALUES (${code},${nom},${String(body.groupe || '').trim()},crypt(${temporary}, gen_salt('bf', 12)),'stagiaire',TRUE)`
         return reply({ message: 'Compte stagiaire créé. Transmettez ses identifiants en privé.', code, temporaryPassword: temporary })
       }
       if (path === 'admin/modules' && method === 'POST') {
@@ -162,7 +167,7 @@ export default async (req) => {
         const [r] = await sql`SELECT code FROM users WHERE id=${Number(parts[2])} AND role='stagiaire'`
         if (!r) return reply({ error: 'Introuvable.' }, 404)
         const temporary = randomBytes(9).toString('base64url')
-        await sql`UPDATE users SET password=${await bcrypt.hash(temporary, 12)}, must_change_password=TRUE WHERE id=${Number(parts[2])}`
+        await sql`UPDATE users SET password=crypt(${temporary}, gen_salt('bf', 12)), must_change_password=TRUE WHERE id=${Number(parts[2])}`
         return reply({ message: 'Mot de passe réinitialisé. Transmettez les nouveaux identifiants en privé.', code: r.code, temporaryPassword: temporary })
       }
       if (path === 'admin/import' && method === 'POST') {
