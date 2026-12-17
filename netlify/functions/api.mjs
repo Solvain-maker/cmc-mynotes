@@ -106,8 +106,10 @@ export default async (req) => {
       return reply({ error: 'Changez votre mot de passe temporaire pour continuer.' }, 403)
 
     if (path === 'password' && method === 'POST') {
-      const [row] = await sql`SELECT password = crypt(${String(body.old || '')}, password) AS valid FROM users WHERE id=${user.id}`
-      if (!row || !row.valid) return reply({ error: 'Ancien mot de passe incorrect.' }, 400)
+      if (!user.mustChangePassword) {
+        const [row] = await sql`SELECT password = crypt(${String(body.old || '')}, password) AS valid FROM users WHERE id=${user.id}`
+        if (!row || !row.valid) return reply({ error: 'Ancien mot de passe incorrect.' }, 400)
+      }
       if (String(body.new || '').length < 10) return reply({ error: '10 caractères minimum.' }, 400)
       if (new TextEncoder().encode(String(body.new)).length > 72) return reply({ error: '72 octets maximum.' }, 400)
       await sql`UPDATE users SET password=crypt(${String(body.new)}, gen_salt('bf', 12)), must_change_password=FALSE WHERE id=${user.id}`

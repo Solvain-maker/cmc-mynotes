@@ -25,7 +25,7 @@ export default function App() {
       {user && <div className="who"><span className="user-avatar">{user.nom?.trim()?.[0]?.toUpperCase() || 'U'}</span><span className="user-name">{user.nom}</span><button className="linkbtn" onClick={logout}>Déconnexion</button></div>}
     </header>
     <main className="app-main">
-      {!user ? <Login onLogin={setUser} /> : user.mustChangePassword ? <section className="card password-required"><div className="eyebrow">Sécurité du compte</div><h1>Choisissez votre mot de passe personnel</h1><p className="muted">Votre accès utilise un mot de passe temporaire. Définissez-en un nouveau pour continuer.</p><PasswordForm title="Définir mon mot de passe" onChanged={async () => setUser(await api('me'))} /></section> : user.role === 'admin' ? <Admin /> : <Stagiaire />}
+      {!user ? <Login onLogin={setUser} /> : user.mustChangePassword ? <section className="card password-required"><div className="eyebrow">Sécurité du compte</div><h1>Choisissez votre mot de passe personnel</h1><p className="muted">Votre accès utilise un mot de passe temporaire. Définissez-en un nouveau pour continuer.</p><PasswordForm title="Définir mon mot de passe" requireCurrentPassword={false} onChanged={async () => setUser(await api('me'))} /></section> : user.role === 'admin' ? <Admin /> : <Stagiaire />}
       <footer className="app-footer">CMC-MyNotes <span>·</span> Espace de suivi des résultats</footer>
     </main>
   </>
