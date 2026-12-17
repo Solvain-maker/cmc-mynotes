@@ -131,7 +131,7 @@ export default async (req) => {
     if (path === 'admin/data' && method === 'GET') {
       const stag = await sql`SELECT id,code,nom,groupe FROM users WHERE role='stagiaire' ORDER BY groupe, nom`
       const mods = await sql`SELECT * FROM modules ORDER BY nom`
-      const notes = await sql`SELECT n.id, n.type_exam, n.note, n.remarque, u.nom AS stagiaire, m.nom AS module
+      const notes = await sql`SELECT n.id, n.type_exam, n.note, n.remarque, n.date_exam, u.nom AS stagiaire, m.nom AS module
         FROM notes n JOIN users u ON u.id=n.user_id JOIN modules m ON m.id=n.module_id ORDER BY n.id DESC LIMIT 100`
       return reply({ stag, mods, notes })
     }
