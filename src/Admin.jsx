@@ -229,7 +229,7 @@ export default function Admin() {
         </section>
       </>}
 
-      {section === 'settings' && <section className="admin-card settings-card"><span className="eyebrow">Sécurité</span><h2>Mot de passe administrateur</h2><p>Utilisez un mot de passe unique et ne le partagez pas avec les stagiaires.</p><PasswordForm title="Modifier mon mot de passe" /></section>}
+      {section === 'settings' && <section className="admin-card settings-card"><div className="settings-heading"><span className="settings-icon" aria-hidden="true">S</span><div><span className="eyebrow">Sécurité du compte</span><h2>Changer mon mot de passe</h2><p>Choisissez un mot de passe unique pour protéger votre espace administrateur.</p></div></div><PasswordForm title="Modifier mon mot de passe" /></section>}
     </div>
   </div>
 }

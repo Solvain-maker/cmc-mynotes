@@ -100,3 +100,18 @@ table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}th,td{
 @media(max-width:1000px){.admin-layout{grid-template-columns:1fr;gap:14px}.admin-sidebar{position:static;min-height:0;padding:9px}.sidebar-label,.sidebar-note{display:none}.admin-nav{display:flex;gap:5px;overflow-x:auto;padding-bottom:1px}.admin-nav-item{flex:0 0 auto;width:auto;min-height:38px;padding:7px 9px}.admin-nav-index{flex-basis:20px;height:20px}.admin-page-heading{margin-top:0}}
 @media(max-width:720px){.quick-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-onboarding{align-items:flex-start;flex-direction:column}.onboarding-actions{justify-content:flex-start}.admin-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grade-form .full-row{grid-column:1/-1}.module-grid{grid-template-columns:1fr}}
 @media(max-width:500px){.admin-page-heading{align-items:flex-start;flex-direction:column}.admin-page-heading .role-badge{align-self:flex-start}.admin-card{padding:16px}.section-heading{align-items:flex-start;flex-direction:column}.admin-form-grid,.module-form{grid-template-columns:1fr}.admin-form-grid .full-row{grid-column:auto}.table-toolbar{flex-direction:column}.table-toolbar .search-field,.table-toolbar select{max-width:none;width:100%}.table-actions{align-items:flex-start;flex-direction:column}.quick-action-grid>button{min-height:108px}.admin-onboarding{padding:17px}.module-grid{grid-template-columns:1fr}}
+.settings-card{max-width:780px;padding:24px}
+.settings-heading{display:flex;align-items:flex-start;gap:13px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.settings-icon{display:grid;place-items:center;flex:0 0 38px;height:38px;border:1px solid #ecd3dc;border-radius:11px;background:var(--rose-light);color:var(--wine);font:800 13px Manrope,sans-serif}
+.settings-heading .eyebrow{margin:1px 0 5px}
+.settings-heading h2{margin:0 0 5px;font-size:18px}
+.settings-heading p{margin:0;color:var(--muted);font-size:12px;line-height:1.55}
+.settings-card>.password-form{max-width:690px;margin:18px 0 0;padding:0;border:0;background:transparent;box-shadow:none}
+.settings-card>.password-form h2{display:none}
+.password-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 17px;align-items:end}
+.password-form-grid>div{min-width:0}
+.password-form-grid>div:last-child{grid-column:1/-1;display:flex;justify-content:flex-end}
+.password-form-grid .primary-button{width:auto;min-width:210px;padding:11px 17px}
+.password-form-grid.first-password{grid-template-columns:minmax(0,1fr);max-width:480px}
+.password-form-grid.first-password>div:last-child{justify-content:flex-start}
+@media(max-width:600px){.settings-card{padding:18px}.password-form-grid{grid-template-columns:1fr}.password-form-grid>div:last-child{grid-column:auto;justify-content:stretch}.password-form-grid .primary-button{width:100%}}
